@@ -1,0 +1,48 @@
+# .NET Regex Tester
+
+> Free online tester for .NET (C#) regular expressions at https://dotnet-regex.com/. It runs the real System.Text.RegularExpressions engine from .NET 11 in the browser through WebAssembly, so results match what C# code produces. There is no server-side API: the page is static, and patterns and test data never leave the browser.
+
+Use it to check how a .NET pattern behaves on sample input: matches with positions, numbered and named capture groups, Regex.Split parts and Regex.Replace output. Because it is the actual .NET engine, it is the right place to verify .NET-only syntax (balancing groups, `(?<name>...)`, `\G`, RegexOptions such as RightToLeft or NonBacktracking) that JavaScript or PCRE testers get wrong.
+
+## Pages
+
+- [Regex tester](https://dotnet-regex.com/): the interactive tester, with a clickable cheat sheet of .NET regex syntax below it
+- [About](https://dotnet-regex.com/about): what the tool does and how it works
+- [Source code](https://github.com/MichaelSL/blazor-wasm-test-012020): the app is open source (Blazor WebAssembly)
+
+## Using the tester from a browser
+
+There is no HTTP API, no URL parameters and no share links. An agent needs a real browser that runs JavaScript and WebAssembly (for example a headless Chromium driven by Playwright or Chrome DevTools).
+
+1. Open https://dotnet-regex.com/ and wait until the runtime has loaded: the element `.workbench` gets `data-engine="ready"` and the form controls become enabled. Until then every control is disabled and typed text is lost.
+2. Type the pattern into `#patternInput`. Do not wrap it in slashes or add flags; enter exactly what you would put in a C# verbatim string.
+3. Type test strings into the textarea `#testInput`, one per line. Each line is matched on its own, so a pattern never matches across lines.
+4. Optionally type a replacement into `#replaceInput` (`$1`, `${name}`, `$$` for a literal `$`).
+5. Set options with the checkboxes `#opt-<Name>`: `IgnoreCase`, `Multiline` and `Singleline` are always visible; `AnyNewLine`, `NonBacktracking`, `ExplicitCapture`, `IgnorePatternWhitespace`, `RightToLeft`, `CultureInvariant` and `ECMAScript` appear after clicking the "Advanced" button. A checkbox is disabled when .NET does not allow that combination (for example ECMAScript with Singleline, or NonBacktracking with RightToLeft); its tooltip says why.
+6. Results update as you type while "Live" is on. Otherwise click "Test" or press Ctrl+Enter.
+
+Reading the results:
+
+- The status bar (`.status-bar`) summarizes the run, for example "3 matches in 1 ms" and "2 of 3 lines matched · 2 capture groups". It also reports an invalid pattern with the parse error and its offset, or a timeout.
+- Result tabs (`#tab-matches`, `#tab-split`, `#tab-table`, `#tab-groups`, `#tab-replace`) show matches per line, Regex.Split parts, a table of every match with index and length, each capture group's values, and Regex.Replace output.
+- "Export" downloads all matches as JSON (`matches.json`: for each test line, its matches with value, index, length and groups), CSV or text.
+- Matching stops after a 2 second timeout per run (catastrophic backtracking). The page then shows no results; try the NonBacktracking option or a simpler pattern.
+
+## Preloading state
+
+The tester keeps its state in the page's `localStorage` and reads it on load, so an agent can set everything at once and reload instead of typing. Each value is a JSON-encoded string:
+
+```js
+localStorage.setItem("REGEX_SESSION_STORAGE_KEY", JSON.stringify("(?<user>[\\w.]+)@(?<domain>[\\w.]+)"));
+localStorage.setItem("TESTS_SESSION_STORAGE_KEY", JSON.stringify("alice@example.com\nnot an email"));
+localStorage.setItem("REGEX_OPTIONS", JSON.stringify(JSON.stringify({ IgnoreCase: true, Multiline: false, Singleline: false })));
+location.reload();
+```
+
+`REGEX_OPTIONS` holds a JSON object encoded as a string; any option left out is off. The replacement is not stored.
+
+## Notes
+
+- If you only need to run a .NET regex and can execute code, `dotnet` or a C# REPL gives the same results as this site; the site is for quick visual checks and for users without a .NET SDK.
+- [.NET regular expression language quick reference](https://learn.microsoft.com/dotnet/standard/base-types/regular-expression-language-quick-reference): Microsoft's syntax reference
+- [RegexOptions](https://learn.microsoft.com/dotnet/api/system.text.regularexpressions.regexoptions): what each option does
